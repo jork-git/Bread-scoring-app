@@ -202,7 +202,6 @@
       font-size: 0.8rem;
     }
 
-    /* Modal */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -293,9 +292,9 @@
       <div class="control-group">
         <label>Radial Symmetry</label>
         <select id="symmetrySelect">
-          <option value="1">1x (Freehand)</option>
+          <option value="1" selected>1x (Freehand)</option>
           <option value="2">2x Mirror</option>
-          <option value="4" selected>4x Cross</option>
+          <option value="4">4x Cross</option>
           <option value="6">6x Snowflake</option>
           <option value="8">8x Starburst</option>
         </select>
@@ -356,15 +355,14 @@
     let strokes = [];
     let currentStroke = null;
     let isDrawing = false;
-    let bladeType = 'fine'; // 'fine' or 'deep'
-    let symmetry = 4;
+    let bladeType = 'fine';
+    let symmetry = 1;
     let stencil = 'none';
     let flourLevel = 1;
-    let bakeProgress = 0; // 0 = raw, 1 = fully baked
+    let bakeProgress = 0;
     let isBaking = false;
     let steamParticles = [];
 
-    // Offscreen grain texture for organic dough and crust detail
     const grainCanvas = document.createElement('canvas');
     grainCanvas.width = SIZE;
     grainCanvas.height = SIZE;
@@ -404,9 +402,13 @@
     function drawStencil(radius) {
       if (stencil === 'none' || bakeProgress > 0.6) return;
       ctx.save();
-      ctx.strokeStyle = `rgba(255, 252, 245, ${0.42 * (1 - bakeProgress)})`;
-      ctx.lineWidth = 2.5;
-      ctx.setLineDash([8, 8]);
+      const fade = 1 - bakeProgress;
+      // High-contrast cocoa/cinnamon flour stencil lines with soft white halo so it reads clearly on raw dough
+      ctx.strokeStyle = `rgba(110, 68, 34, ${0.58 * fade})`;
+      ctx.shadowColor = `rgba(255, 252, 245, ${0.85 * fade})`;
+      ctx.shadowBlur = 4;
+      ctx.lineWidth = 3.5;
+      ctx.setLineDash([12, 9]);
 
       if (stencil === 'box') {
         const s = radius * 0.85;
@@ -451,7 +453,6 @@
     function drawLoaf() {
       ctx.clearRect(0, 0, SIZE, SIZE);
 
-      // Oven-spring expansion
       const scale = 1 + bakeProgress * 0.055;
       const radius = BASE_RADIUS * scale;
 
@@ -460,7 +461,6 @@
       ctx.arc(CENTER, CENTER, radius, 0, Math.PI * 2);
       ctx.clip();
 
-      // Dough -> Golden Crust radial gradient
       const rawCenter = [245, 232, 206];
       const rawEdge = [221, 198, 162];
       const bakedCenter = [194, 108, 36];
@@ -481,7 +481,6 @@
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, SIZE, SIZE);
 
-      // Flour dusting overlay
       if (flourLevel > 0) {
         const flourGrad = ctx.createRadialGradient(CENTER, CENTER, 20, CENTER, CENTER, radius * 0.92);
         const alpha = Math.min(0.65, flourLevel * (0.28 - bakeProgress * 0.08));
@@ -491,10 +490,8 @@
         ctx.fillRect(0, 0, SIZE, SIZE);
       }
 
-      // Organic surface grain
       ctx.drawImage(grainCanvas, 0, 0);
 
-      // Crust blisters when baked
       if (bakeProgress > 0.35) {
         const blisterAlpha = (bakeProgress - 0.35) * 0.45;
         ctx.fillStyle = `rgba(68, 25, 6, ${blisterAlpha})`;
@@ -512,7 +509,6 @@
 
       drawStencil(radius);
 
-      // Render all score strokes with symmetry
       const allStrokes = currentStroke ? [...strokes, currentStroke] : strokes;
       for (const stroke of allStrokes) {
         if (stroke.points.length < 2) continue;
@@ -523,7 +519,6 @@
           const angle = (s / symCount) * Math.PI * 2;
           const pts = stroke.points.map(p => rotatePoint(p.x, p.y, angle));
 
-          // Bloom width expands dramatically during bake
           const rawWidth = isDeep ? 7 : 3.2;
           const bakedWidth = isDeep ? 30 : 11;
           const width = lerp(rawWidth, bakedWidth, bakeProgress);
@@ -531,7 +526,6 @@
           ctx.lineCap = 'round';
           ctx.lineJoin = 'round';
 
-          // 1. Caramelized ear / ridge shadow around score
           if (bakeProgress > 0.05) {
             ctx.beginPath();
             ctx.moveTo(pts[0].x, pts[0].y);
@@ -541,7 +535,6 @@
             ctx.stroke();
           }
 
-          // 2. Interior dough / golden-cream crumb center
           ctx.beginPath();
           ctx.moveTo(pts[0].x, pts[0].y);
           for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
@@ -549,7 +542,6 @@
           ctx.lineWidth = width;
           ctx.stroke();
 
-          // 3. Crumb air pockets inside deep baked slashes
           if (isDeep && bakeProgress > 0.3) {
             ctx.save();
             ctx.strokeStyle = `rgba(165, 118, 66, ${0.45 * bakeProgress})`;
@@ -563,7 +555,6 @@
 
       ctx.restore();
 
-      // Steam particles during baking
       if (steamParticles.length > 0) {
         for (const p of steamParticles) {
           ctx.fillStyle = `rgba(255, 255, 255, ${p.alpha})`;
@@ -633,7 +624,6 @@
     canvas.addEventListener('touchmove', moveStroke, { passive: false });
     window.addEventListener('touchend', endStroke);
 
-    // Controls
     const bladeFineBtn = document.getElementById('bladeFine');
     const bladeDeepBtn = document.getElementById('bladeDeep');
     const statusBadge = document.getElementById('statusBadge');
@@ -702,7 +692,6 @@
       function animateBake(now) {
         const elapsed = now - start;
         const t = Math.min(1, elapsed / duration);
-        // Smooth ease-out curve
         bakeProgress = 1 - Math.pow(1 - t, 3);
 
         if (t < 0.85 && Math.random() < 0.45) {
@@ -735,7 +724,6 @@
       requestAnimationFrame(animateBake);
     });
 
-    // Encode/Decode pattern in URL hash for QR sharing
     function encodeLoafState() {
       if (strokes.length === 0) return '';
       const compact = strokes.map(s => [
@@ -765,7 +753,6 @@
       }
     }
 
-    // QR Modal Logic
     const qrModal = document.getElementById('qrModal');
     const qrContainer = document.getElementById('qrcode');
     const shareUrlInput = document.getElementById('shareUrlInput');
