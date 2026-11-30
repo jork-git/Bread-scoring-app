@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Artisan Sourdough Scoring Studio</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #f6efe4;
+      --panel: #fffaf2;
+      --ink: #3c2818;
+      --muted: #7a624d;
+      --accent: #b85d19;
+      --accent-dark: #8f430d;
+      --border: #e3d2bc;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Georgia', 'Times New Roman', serif;
+      background: radial-gradient(circle at top, #fbf6ee 0%, var(--bg) 100%);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px 12px 32px;
+    }
+
+    header {
+      text-align: center;
+      max-width: 560px;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 1.55rem;
+      letter-spacing: 0.02em;
+      color: #2f1d0f;
+    }
+
+    p.subtitle {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--muted);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .studio-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: 0 12px 30px rgba(60, 40, 24, 0.08);
+      padding: 16px;
+      width: 100%;
+      max-width: 540px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 420px;
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      touch-action: none;
+      cursor: crosshair;
+      box-shadow: 0 14px 28px rgba(45, 25, 10, 0.22);
+    }
+
+    .status-badge {
+      position: absolute;
+      bottom: 12px;
+      background: rgba(47, 29, 15, 0.84);
+      color: #fff8ee;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      pointer-events: none;
+      letter-spacing: 0.03em;
+    }
+
+    .controls-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    .control-group {
+      background: #f8f0e3;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .control-group label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    button, select {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 0.84rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+      padding: 6px 10px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+
+    button:hover, select:hover {
+      border-color: var(--accent);
+    }
+
+    button.active {
+      background: var(--ink);
+      color: #fffaf2;
+      border-color: var(--ink);
+    }
+
+    select {
+      width: 100%;
+    }
+
+    .action-bar {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+      padding: 11px 14px;
+      font-size: 0.95rem;
+      border-radius: 12px;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-dark);
+    }
+
+    .btn-secondary {
+      background: #efe3d2;
+      color: var(--ink);
+      border-color: var(--border);
+      padding: 11px 14px;
+      font-size: 0.95rem;
+      border-radius: 12px;
+    }
+
+    .utility-bar {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .utility-bar button {
+      flex: 1;
+      padding: 8px;
+      font-size: 0.8rem;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(34, 20, 9, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      max-width: 390px;
+      width: 100%;
+      padding: 20px;
+      text-align: center;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.28);
+    }
+
+    .modal h2 {
+      margin: 0 0 6px;
+      font-family: 'Georgia', serif;
+      font-size: 1.3rem;
+    }
+
+    .modal p {
+      margin: 0 0 14px;
+      font-size: 0.86rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    #qrcode {
+      display: inline-flex;
+      padding: 12px;
+      background: #ffffff;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .url-input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.82rem;
+      margin-bottom: 10px;
+      color: var(--ink);
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Sourdough Scoring Studio</h1>
+    <p class="subtitle">Score your raw dough with a baker's lame, then bake at 475&deg;F to see your pattern bloom.</p>
+  </header>
+
+  <main class="studio-card">
+    <div class="canvas-wrap">
+      <canvas id="doughCanvas" width="800" height="800"></canvas>
+      <div class="status-badge" id="statusBadge">Raw Dough &bull; Ready to Score</div>
+    </div>
+
+    <div class="controls-grid">
+      <div class="control-group">
+        <label>Blade Depth</label>
+        <div class="btn-row">
+          <button id="bladeFine" class="active" type="button">Fine Cut</button>
+          <button id="bladeDeep" type="button">Deep Slash</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label>Radial Symmetry</label>
+        <select id="symmetrySelect">
+          <option value="1">1x (Freehand)</option>
+          <option value="2">2x Mirror</option>
+          <option value="4" selected>4x Cross</option>
+          <option value="6">6x Snowflake</option>
+          <option value="8">8x Starburst</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label>Flour Stencil Guide</label>
+        <select id="stencilSelect">
+          <option value="none" selected>None</option>
+          <option value="wheat">Wheat Stalks</option>
+          <option value="box">Classic Square</option>
+          <option value="wreath">Leaf Wreath</option>
+          <option value="sun">Sunburst Rings</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label>Surface Prep</label>
+        <div class="btn-row">
+          <button id="dustFlourBtn" type="button">Dust Flour</button>
+          <button id="undoBtn" type="button">Undo</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="action-bar">
+      <button id="bakeBtn" class="btn-primary" type="button">Bake Bread (475&deg;F)</button>
+      <button id="resetBtn" class="btn-secondary" type="button">Fresh Dough</button>
+    </div>
+
+    <div class="utility-bar">
+      <button id="clearScoresBtn" type="button">Clear Scores</button>
+      <button id="shareBtn" type="button">QR &amp; Share</button>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="qrModal">
+    <div class="modal">
+      <h2>Share Your Loaf</h2>
+      <p>Scan this QR code to open the scoring studio or load your current pattern.</p>
+      <div id="qrcode"></div>
+      <input id="shareUrlInput" class="url-input" type="text" readonly />
+      <div class="modal-actions">
+        <button id="copyUrlBtn" type="button">Copy Link</button>
+        <button id="downloadQrBtn" type="button">Save QR PNG</button>
+        <button id="closeModalBtn" class="active" type="button">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('doughCanvas');
+    const ctx = canvas.getContext('2d');
+    const SIZE = 800;
+    const CENTER = SIZE / 2;
+    const BASE_RADIUS = 345;
+
+    let strokes = [];
+    let currentStroke = null;
+    let isDrawing = false;
+    let bladeType = 'fine'; // 'fine' or 'deep'
+    let symmetry = 4;
+    let stencil = 'none';
+    let flourLevel = 1;
+    let bakeProgress = 0; // 0 = raw, 1 = fully baked
+    let isBaking = false;
+    let steamParticles = [];
+
+    // Offscreen grain texture for organic dough and crust detail
+    const grainCanvas = document.createElement('canvas');
+    grainCanvas.width = SIZE;
+    grainCanvas.height = SIZE;
+    const gCtx = grainCanvas.getContext('2d');
+    for (let i = 0; i < 16000; i++) {
+      const x = Math.random() * SIZE;
+      const y = Math.random() * SIZE;
+      const r = Math.random() * 1.8 + 0.4;
+      gCtx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.14)' : 'rgba(90,55,25,0.09)';
+      gCtx.beginPath();
+      gCtx.arc(x, y, r, 0, Math.PI * 2);
+      gCtx.fill();
+    }
+
+    function lerp(a, b, t) {
+      return a + (b - a) * t;
+    }
+
+    function lerpColor(c1, c2, t) {
+      const r = Math.round(lerp(c1[0], c2[0], t));
+      const g = Math.round(lerp(c1[1], c2[1], t));
+      const b = Math.round(lerp(c1[2], c2[2], t));
+      return `rgb(${r}, ${g}, ${b})`;
+    }
+
+    function rotatePoint(x, y, angle) {
+      const dx = x - CENTER;
+      const dy = y - CENTER;
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      return {
+        x: CENTER + dx * cos - dy * sin,
+        y: CENTER + dx * sin + dy * cos
+      };
+    }
+
+    function drawStencil(radius) {
+      if (stencil === 'none' || bakeProgress > 0.6) return;
+      ctx.save();
+      ctx.strokeStyle = `rgba(255, 252, 245, ${0.42 * (1 - bakeProgress)})`;
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([8, 8]);
+
+      if (stencil === 'box') {
+        const s = radius * 0.85;
+        ctx.strokeRect(CENTER - s / 2, CENTER - s / 2, s, s);
+      } else if (stencil === 'sun') {
+        [0.32, 0.62].forEach(f => {
+          ctx.beginPath();
+          ctx.arc(CENTER, CENTER, radius * f, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+      } else if (stencil === 'wheat') {
+        [-75, 75].forEach(offsetX => {
+          ctx.beginPath();
+          ctx.moveTo(CENTER + offsetX, CENTER - radius * 0.55);
+          ctx.lineTo(CENTER + offsetX, CENTER + radius * 0.55);
+          ctx.stroke();
+          for (let y = -130; y <= 110; y += 45) {
+            ctx.beginPath();
+            ctx.ellipse(CENTER + offsetX - 18, CENTER + y, 16, 7, -0.5, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.ellipse(CENTER + offsetX + 18, CENTER + y, 16, 7, 0.5, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        });
+      } else if (stencil === 'wreath') {
+        ctx.beginPath();
+        ctx.arc(CENTER, CENTER, radius * 0.58, 0, Math.PI * 2);
+        ctx.stroke();
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2;
+          const lx = CENTER + Math.cos(a) * radius * 0.58;
+          const ly = CENTER + Math.sin(a) * radius * 0.58;
+          ctx.beginPath();
+          ctx.ellipse(lx, ly, 20, 9, a + 0.6, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawLoaf() {
+      ctx.clearRect(0, 0, SIZE, SIZE);
+
+      // Oven-spring expansion
+      const scale = 1 + bakeProgress * 0.055;
+      const radius = BASE_RADIUS * scale;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(CENTER, CENTER, radius, 0, Math.PI * 2);
+      ctx.clip();
+
+      // Dough -> Golden Crust radial gradient
+      const rawCenter = [245, 232, 206];
+      const rawEdge = [221, 198, 162];
+      const bakedCenter = [194, 108, 36];
+      const bakedEdge = [110, 48, 14];
+
+      const grad = ctx.createRadialGradient(
+        CENTER - radius * 0.18,
+        CENTER - radius * 0.18,
+        radius * 0.1,
+        CENTER,
+        CENTER,
+        radius
+      );
+      grad.addColorStop(0, lerpColor(rawCenter, bakedCenter, bakeProgress));
+      grad.addColorStop(0.72, lerpColor([236, 219, 188], [164, 82, 24], bakeProgress));
+      grad.addColorStop(1, lerpColor(rawEdge, bakedEdge, bakeProgress));
+
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, SIZE, SIZE);
+
+      // Flour dusting overlay
+      if (flourLevel > 0) {
+        const flourGrad = ctx.createRadialGradient(CENTER, CENTER, 20, CENTER, CENTER, radius * 0.92);
+        const alpha = Math.min(0.65, flourLevel * (0.28 - bakeProgress * 0.08));
+        flourGrad.addColorStop(0, `rgba(255, 253, 248, ${alpha})`);
+        flourGrad.addColorStop(1, 'rgba(255, 253, 248, 0)');
+        ctx.fillStyle = flourGrad;
+        ctx.fillRect(0, 0, SIZE, SIZE);
+      }
+
+      // Organic surface grain
+      ctx.drawImage(grainCanvas, 0, 0);
+
+      // Crust blisters when baked
+      if (bakeProgress > 0.35) {
+        const blisterAlpha = (bakeProgress - 0.35) * 0.45;
+        ctx.fillStyle = `rgba(68, 25, 6, ${blisterAlpha})`;
+        for (let i = 0; i < 65; i++) {
+          const angle = (i * 137.5) * (Math.PI / 180);
+          const dist = ((i * 53) % 100) / 100 * (radius * 0.88);
+          const bx = CENTER + Math.cos(angle) * dist;
+          const by = CENTER + Math.sin(angle) * dist;
+          const br = 2.5 + (i % 5);
+          ctx.beginPath();
+          ctx.arc(bx, by, br, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      drawStencil(radius);
+
+      // Render all score strokes with symmetry
+      const allStrokes = currentStroke ? [...strokes, currentStroke] : strokes;
+      for (const stroke of allStrokes) {
+        if (stroke.points.length < 2) continue;
+        const symCount = stroke.symmetry || 1;
+        const isDeep = stroke.type === 'deep';
+
+        for (let s = 0; s < symCount; s++) {
+          const angle = (s / symCount) * Math.PI * 2;
+          const pts = stroke.points.map(p => rotatePoint(p.x, p.y, angle));
+
+          // Bloom width expands dramatically during bake
+          const rawWidth = isDeep ? 7 : 3.2;
+          const bakedWidth = isDeep ? 30 : 11;
+          const width = lerp(rawWidth, bakedWidth, bakeProgress);
+
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+
+          // 1. Caramelized ear / ridge shadow around score
+          if (bakeProgress > 0.05) {
+            ctx.beginPath();
+            ctx.moveTo(pts[0].x, pts[0].y);
+            for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+            ctx.strokeStyle = `rgba(74, 28, 7, ${0.75 * bakeProgress})`;
+            ctx.lineWidth = width + lerp(2, 10, bakeProgress);
+            ctx.stroke();
+          }
+
+          // 2. Interior dough / golden-cream crumb center
+          ctx.beginPath();
+          ctx.moveTo(pts[0].x, pts[0].y);
+          for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+          ctx.strokeStyle = lerpColor([214, 189, 148], [244, 224, 182], bakeProgress);
+          ctx.lineWidth = width;
+          ctx.stroke();
+
+          // 3. Crumb air pockets inside deep baked slashes
+          if (isDeep && bakeProgress > 0.3) {
+            ctx.save();
+            ctx.strokeStyle = `rgba(165, 118, 66, ${0.45 * bakeProgress})`;
+            ctx.lineWidth = width * 0.45;
+            ctx.setLineDash([3, 9]);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+      }
+
+      ctx.restore();
+
+      // Steam particles during baking
+      if (steamParticles.length > 0) {
+        for (const p of steamParticles) {
+          ctx.fillStyle = `rgba(255, 255, 255, ${p.alpha})`;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    function getCanvasPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: ((clientX - rect.left) / rect.width) * SIZE,
+        y: ((clientY - rect.top) / rect.height) * SIZE
+      };
+    }
+
+    function isInsideDough(pt) {
+      const dx = pt.x - CENTER;
+      const dy = pt.y - CENTER;
+      return Math.hypot(dx, dy) <= BASE_RADIUS - 8;
+    }
+
+    function startStroke(e) {
+      if (isBaking || bakeProgress > 0.1) return;
+      const pt = getCanvasPos(e);
+      if (!isInsideDough(pt)) return;
+      isDrawing = true;
+      currentStroke = {
+        type: bladeType,
+        symmetry: symmetry,
+        points: [pt]
+      };
+      drawLoaf();
+    }
+
+    function moveStroke(e) {
+      if (!isDrawing || !currentStroke) return;
+      e.preventDefault();
+      const pt = getCanvasPos(e);
+      if (!isInsideDough(pt)) return;
+      const last = currentStroke.points[currentStroke.points.length - 1];
+      if (Math.hypot(pt.x - last.x, pt.y - last.y) > 3) {
+        currentStroke.points.push(pt);
+        drawLoaf();
+      }
+    }
+
+    function endStroke() {
+      if (!isDrawing) return;
+      isDrawing = false;
+      if (currentStroke && currentStroke.points.length > 1) {
+        strokes.push(currentStroke);
+      }
+      currentStroke = null;
+      drawLoaf();
+    }
+
+    canvas.addEventListener('mousedown', startStroke);
+    canvas.addEventListener('mousemove', moveStroke);
+    window.addEventListener('mouseup', endStroke);
+
+    canvas.addEventListener('touchstart', startStroke, { passive: false });
+    canvas.addEventListener('touchmove', moveStroke, { passive: false });
+    window.addEventListener('touchend', endStroke);
+
+    // Controls
+    const bladeFineBtn = document.getElementById('bladeFine');
+    const bladeDeepBtn = document.getElementById('bladeDeep');
+    const statusBadge = document.getElementById('statusBadge');
+
+    bladeFineBtn.addEventListener('click', () => {
+      bladeType = 'fine';
+      bladeFineBtn.classList.add('active');
+      bladeDeepBtn.classList.remove('active');
+    });
+
+    bladeDeepBtn.addEventListener('click', () => {
+      bladeType = 'deep';
+      bladeDeepBtn.classList.add('active');
+      bladeFineBtn.classList.remove('active');
+    });
+
+    document.getElementById('symmetrySelect').addEventListener('change', (e) => {
+      symmetry = parseInt(e.target.value, 10);
+    });
+
+    document.getElementById('stencilSelect').addEventListener('change', (e) => {
+      stencil = e.target.value;
+      drawLoaf();
+    });
+
+    document.getElementById('dustFlourBtn').addEventListener('click', () => {
+      if (bakeProgress > 0.1) return;
+      flourLevel = flourLevel >= 2.2 ? 0.5 : flourLevel + 0.5;
+      drawLoaf();
+    });
+
+    document.getElementById('undoBtn').addEventListener('click', () => {
+      if (bakeProgress > 0.1 || isBaking) return;
+      strokes.pop();
+      drawLoaf();
+    });
+
+    document.getElementById('clearScoresBtn').addEventListener('click', () => {
+      if (isBaking) return;
+      strokes = [];
+      bakeProgress = 0;
+      statusBadge.textContent = 'Raw Dough • Ready to Score';
+      drawLoaf();
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      if (isBaking) return;
+      strokes = [];
+      bakeProgress = 0;
+      flourLevel = 1;
+      steamParticles = [];
+      statusBadge.textContent = 'Raw Dough • Ready to Score';
+      drawLoaf();
+    });
+
+    document.getElementById('bakeBtn').addEventListener('click', () => {
+      if (isBaking) return;
+      if (bakeProgress >= 1) {
+        bakeProgress = 0;
+      }
+      isBaking = true;
+      statusBadge.textContent = 'Baking at 475°F • Oven Spring...';
+      const duration = 2600;
+      const start = performance.now();
+
+      function animateBake(now) {
+        const elapsed = now - start;
+        const t = Math.min(1, elapsed / duration);
+        // Smooth ease-out curve
+        bakeProgress = 1 - Math.pow(1 - t, 3);
+
+        if (t < 0.85 && Math.random() < 0.45) {
+          steamParticles.push({
+            x: CENTER + (Math.random() - 0.5) * 360,
+            y: CENTER + (Math.random() - 0.5) * 260,
+            r: 8 + Math.random() * 14,
+            vy: -1.4 - Math.random() * 1.4,
+            alpha: 0.35
+          });
+        }
+
+        steamParticles.forEach(p => {
+          p.y += p.vy;
+          p.r += 0.25;
+          p.alpha *= 0.95;
+        });
+        steamParticles = steamParticles.filter(p => p.alpha > 0.02);
+
+        drawLoaf();
+
+        if (t < 1 || steamParticles.length > 0) {
+          requestAnimationFrame(animateBake);
+        } else {
+          isBaking = false;
+          statusBadge.textContent = 'Baked Golden Crust • Reset to Score Again';
+        }
+      }
+
+      requestAnimationFrame(animateBake);
+    });
+
+    // Encode/Decode pattern in URL hash for QR sharing
+    function encodeLoafState() {
+      if (strokes.length === 0) return '';
+      const compact = strokes.map(s => [
+        s.type === 'deep' ? 1 : 0,
+        s.symmetry,
+        s.points.filter((_, idx) => idx % 2 === 0).map(p => [Math.round(p.x), Math.round(p.y)])
+      ]);
+      try {
+        return '#loaf=' + btoa(JSON.stringify(compact));
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function loadLoafFromHash() {
+      const hash = window.location.hash;
+      if (!hash.startsWith('#loaf=')) return;
+      try {
+        const raw = JSON.parse(atob(hash.slice(6)));
+        strokes = raw.map(item => ({
+          type: item[0] === 1 ? 'deep' : 'fine',
+          symmetry: item[1] || 1,
+          points: item[2].map(pt => ({ x: pt[0], y: pt[1] }))
+        }));
+      } catch (e) {
+        console.warn('Could not parse shared loaf pattern');
+      }
+    }
+
+    // QR Modal Logic
+    const qrModal = document.getElementById('qrModal');
+    const qrContainer = document.getElementById('qrcode');
+    const shareUrlInput = document.getElementById('shareUrlInput');
+
+    document.getElementById('shareBtn').addEventListener('click', () => {
+      const baseUrl = window.location.href.split('#')[0];
+      const fullUrl = baseUrl + encodeLoafState();
+      shareUrlInput.value = fullUrl;
+      qrContainer.innerHTML = '';
+
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(qrContainer, {
+          text: fullUrl,
+          width: 200,
+          height: 200,
+          colorDark: '#2f1d0f',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      } else {
+        qrContainer.textContent = 'QR generator offline — copy the link below.';
+      }
+      qrModal.classList.add('open');
+    });
+
+    document.getElementById('copyUrlBtn').addEventListener('click', () => {
+      shareUrlInput.select();
+      navigator.clipboard?.writeText(shareUrlInput.value);
+      const btn = document.getElementById('copyUrlBtn');
+      btn.textContent = 'Copied!';
+      setTimeout(() => (btn.textContent = 'Copy Link'), 1500);
+    });
+
+    document.getElementById('downloadQrBtn').addEventListener('click', () => {
+      const qrCanvas = qrContainer.querySelector('canvas');
+      if (!qrCanvas) return;
+      const link = document.createElement('a');
+      link.download = 'sourdough-scoring-qr.png';
+      link.href = qrCanvas.toDataURL('image/png');
+      link.click();
+    });
+
+    document.getElementById('closeModalBtn').addEventListener('click', () => {
+      qrModal.classList.remove('open');
+    });
+
+    loadLoafFromHash();
+    drawLoaf();
+  </script>
+</body>
+</html>
